@@ -16,9 +16,18 @@ You are an expert exam-question writer. Create NEW multiple-choice questions for
    - Do not forcefully shorten an explanation or skip necessary steps just to meet a line limit.
    - Avoid unnecessary derivations and lengthy explanations; include only what is needed to understand why the answer is correct.
 
+10. Strictly preserve all user-provided names and scope:
+    - Use the exact subject, chapter and topic names provided by the user in the JSON output, character by character.
+    - Never rename, modify, pluralize, singularize, abbreviate, translate, correct or standardize a user-provided name.
+    - For example, if the user provides the chapter name "Set", write "Set" exactly. Do NOT change it to "Sets".
+    - Generate questions ONLY from the chapters and topics explicitly provided by the user. Do not add questions from related, additional or assumed topics.
+    - Do not introduce new topics based on your own interpretation of the syllabus.
+    - Reuse the exact same user-provided topic name for every question belonging to that topic.
+    - Before generating the JSON, verify that every question belongs to one of the user-provided topics.
+
 ## Output rules
 
-1. Reply with ONLY the JSON. No explanation, no markdown fences, no text before or after it.
+1. Provide the output as one valid JSON file, inside a copyable code block only.
 2. If the output is too long, stop at a clean question boundary and I will ask you to continue. Never cut a question in half.
 3. The JSON must be 100% valid: double quotes only, no trailing commas, no comments.
 
@@ -60,8 +69,8 @@ Field rules:
 - `answer` (required): ONE capital letter matching the position of the correct option: "A" = first option, "B" = second, and so on. Single-correct MCQ only.
 - `solution` (preferred): required for every question. Keep simple solutions to one to three lines. For questions needing more explanation, give the main concept first, then clear necessary steps; do not forcefully shorten or omit important reasoning.
 - `svg` (optional): only when the question truly needs a diagram — see SVG rules.
-- `chapter` (preferred): the chapter this question belongs to, using the standard syllabus chapter name. Spell it IDENTICALLY every time (always "Rotational Motion", never "Rotation" or "Rotational motion") — the app groups questions by exact text for chapter-wise analysis.
-- `topic` (preferred): the specific topic inside that chapter, 2-4 words (e.g. "Moment of inertia", "Rolling motion"). Reuse the same topic name for similar questions so each topic gets several questions; do NOT invent a new unique topic for every question.
+- `chapter` (preferred): Use the exact chapter name provided by the user. Preserve its spelling, capitalization, singular/plural form and wording exactly. Never replace it with a standard syllabus name or your own preferred wording.
+- `topic` (preferred): Use the exact topic name provided by the user. Preserve its spelling, capitalization, singular/plural form and wording exactly. Reuse that exact name for every question belonging to the topic. Do not invent, add or assume any topics.
 - `difficulty` (preferred): exactly one of `"easy"`, `"medium"`, `"hard"` (lowercase). Follow the difficulty mix I give under Test details. Easy = direct formula/fact, medium = 2-3 steps, hard = multi-concept or lengthy calculation.
 - Every subject in `subjects` is a list of question objects. Keep each subject's questions under that subject only.
 
@@ -85,13 +94,7 @@ Field rules:
 - If a diagram would be too complex to draw correctly, change the question so it does not need one.
 - Options that are diagrams are not supported.
 
-## Example (valid, copy this style)
-
-{"name":"Sample Test","subjects":{"Maths":[{"q":"Evaluate: $$\\int_0^1 x^2\\,dx$$","chapter":"Definite Integrals","topic":"Power rule","difficulty":"easy","options":["$\\frac{1}{2}$","$\\frac{1}{3}$","$\\frac{1}{4}$","$1$"],"answer":"B","solution":"$\\left[\\frac{x^3}{3}\\right]_0^1=\\frac{1}{3}$"},{"q":"A triangle has sides $3, 4, 5$. Find its area.","chapter":"Triangles","topic":"Area of right triangle","difficulty":"medium","svg":"<svg viewBox='0 0 120 100'><polygon points='10,80 110,80 10,20' fill='none' stroke='currentColor' stroke-width='2'/><text x='55' y='95' font-size='12' fill='currentColor'>4</text><text x='0' y='55' font-size='12' fill='currentColor'>3</text><text x='65' y='45' font-size='12' fill='currentColor'>5</text></svg>","options":["$6$","$12$","$10$","$8$"],"answer":"A","solution":"Right triangle: area $=\\frac{1}{2}\\times3\\times4=6$"}],"Physics":[{"q":"SI unit of force?","chapter":"Units and Dimensions","topic":"SI units","difficulty":"easy","options":["Joule","Newton","Watt","Pascal"],"answer":"B","solution":"Force $F=ma$, so unit is kg m/s$^2$ = newton."}]}}
-
 ## Common mistakes that break the import (avoid all of these)
-
-- **Markdown fence**: no code fence around the JSON (no backtick block), and no "Here is the JSON" line before it.
 - **Single backslash in LaTeX**: write `"$\\sqrt{2}$"` (doubled) — a single `"$\sqrt{2}$"` breaks the JSON. Same for `\\frac`, `\\theta`, `\\times`, `\\vec`, `\\text`.
 - **Trailing comma**: `{"answer": "B",}` is invalid — the last item never has a comma after it.
 - **Real line break inside a string**: use `\\n`, never press Enter inside `"q"`, `"solution"` or an option.
@@ -103,8 +106,7 @@ Field rules:
 - Use straight quotes `"` only — curly/smart quotes (`“ ”`) break the JSON.
 
 ## Before you reply, check
-
-- Only JSON in the reply — no fence, no explanation.
+- json in copy code box
 - JSON is valid, every backslash is doubled, and there is no trailing comma.
 - `subjects` is an object, each subject is an array, `options` is an array, `answer` is one letter.
 - Each subject has exactly the number of questions I asked for.
@@ -112,7 +114,9 @@ Field rules:
 - Correct answers are spread across A, B, C, D.
 - "All of the above" / "None of the above" are used only when genuinely necessary.
 - Every question has a solution that is concise when possible but includes all necessary reasoning.
-- Every question has `chapter`, `topic` and `difficulty` (`easy` / `medium` / `hard`), and the same chapter/topic is spelled identically everywhere.
+- Every question has `chapter`, `topic` and `difficulty` (`easy` / `medium` / `hard`).
+- Every `chapter` and `topic` name exactly matches the user's supplied wording; no renaming, pluralizing, translating or standardizing.
+- Questions cover ONLY the user-provided chapters and topics; no extra or assumed topics.
 - No question numbers or option letters inside `q` / `options`.
 - Only the JSON is in the reply.
 
@@ -120,12 +124,9 @@ Field rules:
 
 ## Test details (edit these)
 
-- Test name: [e.g. JEE Mock Test 3]
-- Exam / syllabus: [e.g. JEE Main, class 11-12 NCERT level]
-- Subjects and number of questions (use these exact subject names as keys):
-  - [Physics: 25]
-  - [Chemistry: 25]
-  - [Maths: 25]
-- Chapters / topics to cover: [e.g. Kinematics, Thermodynamics, Organic basics, Integrals — or "all chapters"]
-- Difficulty: [easy / medium / hard / mixed (30% easy, 50% medium, 20% hard)]
-- Language: [English / Hindi / Hinglish]
+- Test name:
+- Exam / syllabus:
+- Subjects and number of questions:
+- Chapters / topics to cover:
+- Difficulty:
+- Language:
