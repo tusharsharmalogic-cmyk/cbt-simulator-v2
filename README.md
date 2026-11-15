@@ -9,8 +9,9 @@ Single user, no login, no database: saara data `data/` folder me JSON files ke r
     python app.py                # http://127.0.0.1:8080
     python app.py 3000           # custom port
     python app.py --host 0.0.0.0 # LAN pe kholna
+    python app.py --no-browser   # server start pe browser auto-open mat karo
 
-Open http://127.0.0.1:8080 on phone browser. Sirf `flask` chahiye (`pip install -r requirements.txt`), Python 3.1x.
+Start hote hi default browser apne aap http://127.0.0.1:8080 (ya jo port diya) khol leta hai. Auto-open band karna ho to `--no-browser` do (headless/server environments ke liye). Sirf `flask` chahiye (`pip install -r requirements.txt`), Python 3.1x.
 
 ## Features
 

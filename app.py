@@ -4,8 +4,11 @@ Chalane ke liye:
     python app.py              # http://127.0.0.1:8080
     python app.py 3000         # custom port
     python app.py --host 0.0.0.0
+    python app.py --no-browser # browser auto-open band karo
 """
 import argparse
+import threading
+import webbrowser
 
 from flask import Flask, jsonify, render_template
 
@@ -49,9 +52,38 @@ def create_app():
     return app
 
 
+def _open_browser_later(url, delay=1.0):
+    """Server start hone ke thoda baad default browser me URL kholta hai.
+
+    Alag thread me isliye ki Flask.run() blocking hai. Agar system pe koi
+    browser register nahi hai to webbrowser.open() chup-chaap False return
+    karta hai (koi crash nahi).
+    """
+    def _open():
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass  # headless / no-browser environment
+
+    t = threading.Timer(delay, _open)
+    t.daemon = True
+    t.start()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("port", nargs="?", type=int, default=config.PORT)
     ap.add_argument("--host", default=config.HOST)
+    ap.add_argument("--no-browser", action="store_true",
+                    help="server start hote hi browser auto-open mat karo")
     args = ap.parse_args()
+
+    # 0.0.0.0 pe bind ho rahe ho tab bhi browser 127.0.0.1 pe hi kholte hain —
+    # woh local machine ka apna loopback hai, isliye chalta hai.
+    browse_host = "127.0.0.1" if args.host in ("0.0.0.0", "::") else args.host
+    url = f"http://{browse_host}:{args.port}"
+
+    if not args.no_browser:
+        _open_browser_later(url)
+
     create_app().run(host=args.host, port=args.port, debug=False)
