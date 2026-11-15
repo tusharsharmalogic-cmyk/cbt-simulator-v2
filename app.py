@@ -7,6 +7,8 @@ Chalane ke liye:
     python app.py --no-browser # browser auto-open band karo
 """
 import argparse
+import shutil
+import subprocess
 import threading
 import webbrowser
 
@@ -52,18 +54,51 @@ def create_app():
     return app
 
 
+def _open_url(url):
+    """URL ko phone ke *default* browser me kholta hai.
+
+    Termux me ``webbrowser.open`` kaam nahi karta (koi GUI browser register
+    nahi hota), isliye ``termux-open-url`` try karte hain — woh Android ke
+    default browser intent ko respect karta hai (jo bhi default set hai,
+    wahi khulega). Baaki environments me ``xdg-open`` aur aakhir me
+    ``webbrowser`` fallback.
+    """
+    # 1) Termux — Android default browser (user ka Firefox etc.)
+    tu = shutil.which("termux-open-url")
+    if tu:
+        try:
+            subprocess.Popen([tu, url],
+                             stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return
+        except Exception:
+            pass
+
+    # 2) Linux desktop — default browser
+    xdg = shutil.which("xdg-open")
+    if xdg:
+        try:
+            subprocess.Popen([xdg, url],
+                             stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+            return
+        except Exception:
+            pass
+
+    # 3) Fallback — Python ka webbrowser module
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass  # headless / no-browser environment
+
+
 def _open_browser_later(url, delay=1.0):
     """Server start hone ke thoda baad default browser me URL kholta hai.
 
-    Alag thread me isliye ki Flask.run() blocking hai. Agar system pe koi
-    browser register nahi hai to webbrowser.open() chup-chaap False return
-    karta hai (koi crash nahi).
+    Alag thread me isliye ki Flask.run() blocking hai.
     """
     def _open():
-        try:
-            webbrowser.open(url)
-        except Exception:
-            pass  # headless / no-browser environment
+        _open_url(url)
 
     t = threading.Timer(delay, _open)
     t.daemon = True

@@ -11,7 +11,7 @@ Single user, no login, no database: saara data `data/` folder me JSON files ke r
     python app.py --host 0.0.0.0 # LAN pe kholna
     python app.py --no-browser   # server start pe browser auto-open mat karo
 
-Start hote hi default browser apne aap http://127.0.0.1:8080 (ya jo port diya) khol leta hai. Auto-open band karna ho to `--no-browser` do (headless/server environments ke liye). Sirf `flask` chahiye (`pip install -r requirements.txt`), Python 3.1x.
+Start hote hi default browser apne aap http://127.0.0.1:8080 (ya jo port diya) khol leta hai — Termux me `termux-open-url` ke zariye, jo Android ka **default browser** kholta hai (jo set hai, wahi — Firefox etc.). Baaki systems pe `xdg-open`, aakhir me Python `webbrowser` fallback. Auto-open band karna ho to `--no-browser` do (headless/server environments ke liye). Sirf `flask` chahiye (`pip install -r requirements.txt`), Python 3.1x.
 
 ## Features
 
