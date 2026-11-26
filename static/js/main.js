@@ -132,6 +132,7 @@ async function showHome() {
     { icon: '✅', label: 'Completed Test', hash: '#/completed' },
     { icon: '📈', label: 'Progress', hash: '#/progress' },
     { icon: '📄', label: 'Subject Templates', hash: '#/templates' },
+    { icon: '🧪', label: 'Test Maker', hash: '#/testmaker' },
     { icon: '⚙', label: 'Setting', hash: '#/settings' },
   ];
   items.forEach(it => {
@@ -1807,6 +1808,17 @@ async function showPrompt(key) {
   backBtn.hidden = false;
 }
 
+// ========== Test Maker (static/testmaker.html iframe me; data server pe save hota hai) ==========
+function showTestMaker() {
+  state.screen = 'testmaker';
+  const frame = document.createElement('iframe');
+  frame.src = '/static/testmaker.html?v=' + Date.now();
+  frame.title = 'Test Maker';
+  frame.style.cssText = 'width:100%;height:calc(100vh - 64px);height:calc(100dvh - 64px);border:0;display:block;background:transparent';
+  show('Test Maker', frame);
+  backBtn.hidden = false;
+}
+
 // Navigation memory (memory only, no browser storage): remembers the screen the
 // user came from, so Back on the result screen returns there (Completed Test or
 // Progress) instead of always jumping to the main menu.
@@ -1851,6 +1863,7 @@ async function route() {
   if (parts[0] === 'progress') return showProgress();
   if (parts[0] === 'settings') return showSettings();
   if (parts[0] === 'prompt') return showPrompt(parts[1]);
+  if (parts[0] === 'testmaker') return showTestMaker();
   if (parts[0] === 'attempt' && parts[1]) return showAttempt(parts[1]);
   return showHome();
 }

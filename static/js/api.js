@@ -1,4 +1,36 @@
 // Saare fetch calls yahin. Baaki JS sirf api.* use karega.
+
+// ---- Android CBTS wrapper: auto-start server if it is down ----
+(function () {
+  if (!window.Android) return;
+  const _origFetch = window.fetch.bind(window);
+  let lastOk = 0, starting = null;
+  async function ping() {
+    try { return (await _origFetch('/api/health', { cache: 'no-store' })).ok; }
+    catch (e) { return false; }
+  }
+  async function ensureServer() {
+    if (Date.now() - lastOk < 20000) return true;
+    if (await ping()) { lastOk = Date.now(); return true; }
+    if (starting) return starting;
+    starting = (async () => {
+      try { window.Android.ensureServer(); } catch (e) {}
+      for (let i = 0; i < 50; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        if (await ping()) { lastOk = Date.now(); return true; }
+      }
+      return false;
+    })();
+    const ok = await starting; starting = null; return ok;
+  }
+  window.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url.startsWith('/') && !url.startsWith('/api/health') && !(await ensureServer()))
+      throw new Error('Server start failed');
+    return _origFetch(input, init);
+  };
+})();
+
 async function _json(url, opts) {
   const r = await fetch(url, opts);
   const data = await r.json().catch(() => ({}));

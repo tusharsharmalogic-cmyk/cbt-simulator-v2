@@ -8,6 +8,7 @@ TEMPLATES_DIR = DATA_DIR / "templates"   # exam patterns (step 2)
 TESTS_DIR = DATA_DIR / "tests"           # ek test = ek .json file
 ATTEMPTS_DIR = DATA_DIR / "attempts"     # ek attempt = ek .json file (step 5)
 SETTINGS_FILE = DATA_DIR / "settings.json"
+TESTMAKER_FILE = DATA_DIR / "testmaker.json"   # Test Maker (prompt builder) ka data
 # AI prompts: key -> (default file in repo, user ka edited copy in data/)
 PROMPTS = {
     "photos": (BASE_DIR / "AI_PROMPT.md", DATA_DIR / "AI_PROMPT.md"),

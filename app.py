@@ -7,9 +7,11 @@ Chalane ke liye:
     python app.py --no-browser # browser auto-open band karo
 """
 import argparse
+import os
 import shutil
 import subprocess
 import threading
+import time
 import webbrowser
 
 from flask import Flask, jsonify, render_template
@@ -21,6 +23,7 @@ from core.routes_prompt import bp as prompt_bp
 from core.routes_schedule import bp as schedule_bp
 from core.routes_settings import bp as settings_bp
 from core.routes_templates import bp as templates_bp
+from core.routes_testmaker import bp as testmaker_bp
 from core.routes_testtpl import bp as testtpl_bp
 from core.routes_tests import bp as tests_bp
 
@@ -42,6 +45,25 @@ def create_app():
     app.register_blueprint(prompt_bp)
     app.register_blueprint(schedule_bp)
     app.register_blueprint(testtpl_bp)
+    app.register_blueprint(testmaker_bp)
+
+    # ---- Idle shutdown support (used only with --idle-shutdown) ----
+    _state = {"last": time.time(), "active": 0}
+    _lock = threading.Lock()
+
+    @app.before_request
+    def _req_start():
+        with _lock:
+            _state["last"] = time.time()
+            _state["active"] += 1
+
+    @app.teardown_request
+    def _req_end(exc=None):
+        with _lock:
+            _state["active"] = max(0, _state["active"] - 1)
+            _state["last"] = time.time()
+
+    app.config["IDLE_STATE"] = (_state, _lock)
 
     @app.route("/")
     def index():
@@ -52,6 +74,28 @@ def create_app():
         return jsonify(ok=True)
 
     return app
+
+
+def _start_watchdog(app, timeout):
+    """Exit process when idle (no active requests) for `timeout` seconds.
+
+    Only started when --idle-shutdown is passed. Uses os._exit(0) so
+    Flask/Werkzeug threads don't block shutdown.
+    """
+    state, lock = app.config["IDLE_STATE"]
+
+    def _loop():
+        while True:
+            time.sleep(5)
+            with lock:
+                active = state["active"]
+                idle_for = time.time() - state["last"]
+            if active == 0 and idle_for > timeout:
+                os._exit(0)
+
+    t = threading.Thread(target=_loop, name="idle-watchdog", daemon=True)
+    t.start()
+    return t
 
 
 def _open_url(url):
@@ -111,6 +155,8 @@ if __name__ == "__main__":
     ap.add_argument("--host", default=config.HOST)
     ap.add_argument("--no-browser", action="store_true",
                     help="server start hote hi browser auto-open mat karo")
+    ap.add_argument("--idle-shutdown", type=int, nargs="?", const=300, default=0,
+                    help="exit after N idle seconds (default 300 when flag is used without a value)")
     args = ap.parse_args()
 
     # 0.0.0.0 pe bind ho rahe ho tab bhi browser 127.0.0.1 pe hi kholte hain —
@@ -121,4 +167,8 @@ if __name__ == "__main__":
     if not args.no_browser:
         _open_browser_later(url)
 
-    create_app().run(host=args.host, port=args.port, debug=False)
+    flask_app = create_app()
+    if args.idle_shutdown and args.idle_shutdown > 0:
+        _start_watchdog(flask_app, args.idle_shutdown)
+
+    flask_app.run(host=args.host, port=args.port, debug=False)
